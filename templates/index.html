@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data Exploration Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+</head>
+<body>
+    <!-- Right Sidebar -->
+    <div class="sidebar" id="sidebar">
+        <div class="sidebar-content">
+            <div class="sidebar-header">
+                <h2>Navigation</h2>
+            </div>
+            <nav class="sidebar-nav">
+                <a href="#upload-section" class="nav-item active" data-section="upload">
+                    <span class="icon">📤</span>
+                    <span class="label">Upload</span>
+                </a>
+                <a href="#overview-section" class="nav-item" data-section="overview">
+                    <span class="icon">▣</span>
+                    <span class="label">Overview</span>
+                </a>
+                <a href="#imputation-section" class="nav-item" data-section="imputation">
+                    <span class="icon">⚡</span>
+                    <span class="label">Imputation</span>
+                </a>
+                <a href="#encoding-section" class="nav-item" data-section="encoding">
+                    <span class="icon">⟳</span>
+                    <span class="label">Encoding</span>
+                </a>
+                <a href="#preview-section" class="nav-item" data-section="preview">
+                    <span class="icon">▦</span>
+                    <span class="label">Data Preview</span>
+                </a>
+                <a href="#visualization-section" class="nav-item" data-section="visualization">
+                    <span class="icon">▨</span>
+                    <span class="label">Visualization</span>
+                </a>
+                <a href="#report-section" class="nav-item" data-section="report">
+                    <span class="icon">≡</span>
+                    <span class="label">Report</span>
+                </a>
+            </nav>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <header>
+            <h1>Data Exploration Dashboard</h1>
+            <p class="subtitle">Professional Data Analysis & Visualization Tool</p>
+        </header>
+
+        <!-- Upload Section -->
+        <section id="upload-section" class="content-section active">
+            <div class="card">
+                <h2>Upload Your Dataset</h2>
+                <div class="upload-area" id="uploadArea">
+                    <div class="upload-icon">↑</div>
+                    <p>Drag and drop your CSV file here or click to browse</p>
+                    <input type="file" id="fileInput" accept=".csv" style="display: none;">
+                    <button class="btn btn-primary" onclick="document.getElementById('fileInput').click()">
+                        Select File
+                    </button>
+                </div>
+                <div id="fileInfo" class="file-info" style="display: none;">
+                    <p><strong>File:</strong> <span id="fileName"></span></p>
+                    <p><strong>Status:</strong> <span id="fileStatus">Processing...</span></p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Overview Section -->
+        <section id="overview-section" class="content-section">
+            <div class="card">
+                <h2>Dataset Overview</h2>
+                <div id="overviewContent">
+                    <div class="metrics-grid">
+                        <div class="metric-card">
+                            <div class="metric-label">Total Rows</div>
+                            <div class="metric-value" id="totalRows">-</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-label">Total Columns</div>
+                            <div class="metric-value" id="totalColumns">-</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-label">Missing Values</div>
+                            <div class="metric-value" id="missingValues">-</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-label">Numerical Cols</div>
+                            <div class="metric-value" id="numericalCols">-</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-label">Categorical Cols</div>
+                            <div class="metric-value" id="categoricalCols">-</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-label">Memory Usage</div>
+                            <div class="metric-value" id="memoryUsage">-</div>
+                        </div>
+                    </div>
+                    <div class="column-details">
+                        <h3>Column Details</h3>
+                        <table class="column-table">
+                            <thead>
+                                <tr>
+                                    <th>Column Name</th>
+                                    <th>Data Type</th>
+                                    <th>Missing Values</th>
+                                    <th>Unique Values</th>
+                                </tr>
+                            </thead>
+                            <tbody id="columnTableBody"></tbody>
+                        </table>
+                    </div>
+                    
+                    <!-- Descriptive Statistics -->
+                    <div class="descriptive-stats" id="descriptiveStats" style="display: none;">
+                        <h3>Descriptive Statistics</h3>
+                        <div id="statsContainer"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Imputation Section -->
+        <section id="imputation-section" class="content-section">
+            <div class="card">
+                <h2>Data Imputation</h2>
+                
+                <!-- Missing Values Summary -->
+                <div id="missingValuesSummary" class="missing-summary" style="display: none;">
+                    <div class="alert alert-warning">
+                        <strong>Found <span id="totalMissingCount">0</span> missing values in <span id="columnsMissingCount">0</span> columns</strong>
+                    </div>
+                    <div class="missing-columns-list">
+                        <h4>Columns with Missing Values:</h4>
+                        <div id="missingColumnsList"></div>
+                    </div>
+                </div>
+                
+                <div class="imputation-controls">
+                    <div class="form-group">
+                        <label for="imputationStrategy">Select Imputation Strategy</label>
+                        <div class="strategy-cards">
+                            <div class="strategy-card" data-strategy="drop">
+                                <div class="strategy-icon">×</div>
+                                <div class="strategy-title">Drop Rows</div>
+                                <div class="strategy-desc">Remove rows with missing values</div>
+                            </div>
+                            <div class="strategy-card selected" data-strategy="mean">
+                                <div class="strategy-icon">μ</div>
+                                <div class="strategy-title">Mean</div>
+                                <div class="strategy-desc">Fill with column mean (numerical)</div>
+                            </div>
+                            <div class="strategy-card" data-strategy="median">
+                                <div class="strategy-icon">M</div>
+                                <div class="strategy-title">Median</div>
+                                <div class="strategy-desc">Fill with column median (numerical)</div>
+                            </div>
+                            <div class="strategy-card" data-strategy="mode">
+                                <div class="strategy-icon">⚹</div>
+                                <div class="strategy-title">Mode</div>
+                                <div class="strategy-desc">Fill with most frequent value</div>
+                            </div>
+                            <div class="strategy-card" data-strategy="knn">
+                                <div class="strategy-icon">K</div>
+                                <div class="strategy-title">KNN Imputation</div>
+                                <div class="strategy-desc">K-Nearest Neighbors algorithm</div>
+                            </div>
+                            <div class="strategy-card" data-strategy="forward_fill">
+                                <div class="strategy-icon">→</div>
+                                <div class="strategy-title">Forward Fill</div>
+                                <div class="strategy-desc">Propagate last valid value</div>
+                            </div>
+                        </div>
+                        <input type="hidden" id="imputationStrategy" value="mean">
+                    </div>
+                    <div class="form-group">
+                        <label>
+                            <input type="checkbox" id="selectAllColumns" style="margin-right: 8px;">
+                            Select All Columns
+                        </label>
+                        <div id="columnList" class="checkbox-group"></div>
+                    </div>
+                    <button class="btn btn-primary" id="imputeBtn">Apply Imputation</button>
+                </div>
+                <div id="imputationReport" class="imputation-report"></div>
+            </div>
+        </section>
+
+        <!-- Encoding Section -->
+        <section id="encoding-section" class="content-section">
+            <div class="card">
+                <h2>Categorical Encoding</h2>
+                <p class="subtitle">Convert categorical variables to numerical format for analysis</p>
+                
+                <div id="encodingRecommendations" class="encoding-recommendations">
+                    <p class="text-muted">Upload a dataset to see encoding recommendations</p>
+                </div>
+                
+                <div id="encodingControls" class="encoding-controls" style="display: none;">
+                    <h3>Configure Encoding</h3>
+                    <div id="encodingColumnsList"></div>
+                    <button class="btn btn-primary" id="applyEncodingBtn">Apply Encoding</button>
+                </div>
+                
+                <div id="encodingReport" class="encoding-report"></div>
+            </div>
+        </section>
+
+        <!-- Data Preview Section -->
+        <section id="preview-section" class="content-section">
+            <div class="card">
+                <h2>Data Preview</h2>
+                <p class="subtitle">View your transformed dataset</p>
+                
+                <div class="preview-controls">
+                    <button class="btn btn-secondary" id="refreshPreviewBtn">Refresh Preview</button>
+                    <div class="preview-info">
+                        <span id="previewRowCount">0</span> rows × <span id="previewColCount">0</span> columns
+                    </div>
+                </div>
+                
+                <div id="dataPreviewContainer" class="data-preview-container">
+                    <p class="text-muted">Upload a dataset to see the preview</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Visualization Section -->
+        <section id="visualization-section" class="content-section">
+            <div class="card">
+                <h2>Data Visualization</h2>
+                
+                <div class="viz-type-selector">
+                    <h3>Select Visualization Type</h3>
+                    
+                    <div class="viz-category">
+                        <h4>Distribution (Numerical)</h4>
+                        <div class="viz-buttons">
+                            <button class="viz-btn" data-viz="histogram">Histogram</button>
+                            <button class="viz-btn" data-viz="box">Box Plot</button>
+                        </div>
+                    </div>
+                    
+                    <div class="viz-category">
+                        <h4>Frequency (Categorical)</h4>
+                        <div class="viz-buttons">
+                            <button class="viz-btn" data-viz="bar">Bar Chart</button>
+                            <button class="viz-btn" data-viz="pie">Pie Chart</button>
+                        </div>
+                    </div>
+                    
+                    <div class="viz-category">
+                        <h4>Relationships (Numerical)</h4>
+                        <div class="viz-buttons">
+                            <button class="viz-btn" data-viz="scatter">Scatter Plot</button>
+                            <button class="viz-btn" data-viz="line">Line Plot</button>
+                            <button class="viz-btn" data-viz="heatmap">Correlation Heatmap</button>
+                        </div>
+                    </div>
+                    
+                    <div class="viz-category">
+                        <h4>Multi-variable Analysis</h4>
+                        <div class="viz-buttons">
+                            <button class="viz-btn" data-viz="pairplot">Pairplot Matrix</button>
+                        </div>
+                    </div>
+                    
+                    <div class="viz-category">
+                        <h4>Mixed Analysis</h4>
+                        <div class="viz-buttons">
+                            <button class="viz-btn" data-viz="grouped_bar">Grouped Bar Chart</button>
+                            <button class="viz-btn" data-viz="grouped_box">Grouped Box Plot</button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div id="columnSelection" class="column-selection" style="display: none;">
+                    <h3>Select Columns</h3>
+                    <div class="column-selectors">
+                        <div class="form-group" id="xColumnGroup">
+                            <label for="vizXColumn">X-Axis / Column 1</label>
+                            <select id="vizXColumn" class="form-control"></select>
+                        </div>
+                        <div class="form-group" id="yColumnGroup" style="display: none;">
+                            <label for="vizYColumn">Y-Axis / Column 2</label>
+                            <select id="vizYColumn" class="form-control"></select>
+                        </div>
+                    </div>
+                    <button class="btn btn-primary" id="generateVizBtn">Generate Visualization</button>
+                </div>
+                
+                <div id="visualizationDisplay" class="visualization-display"></div>
+            </div>
+        </section>
+
+        <!-- Report Section -->
+        <section id="report-section" class="content-section">
+            <div class="card report-card">
+                <h2>Generate Report</h2>
+                
+                <div class="report-content">
+                    <div class="report-icon">▤</div>
+                    <h3>Download Comprehensive PDF Report</h3>
+                    <p class="report-description">Your report will include:</p>
+                    <ul class="report-features">
+                        <li>Dataset Overview & Summary</li>
+                        <li>Missing Value Analysis</li>
+                        <li>Descriptive Statistics</li>
+                        <li>Column Information</li>
+                        <li>All Generated Visualizations</li>
+                        <li>Data Quality Insights</li>
+                    </ul>
+                    <button class="btn btn-success btn-large" id="downloadPDFBtn">
+                        <span class="btn-icon">↓</span> Download PDF Report
+                    </button>
+                </div>
+                
+                <div class="csv-export">
+                    <button class="btn btn-primary" id="downloadCSVBtn">
+                        <span class="btn-icon">▦</span> Download Summary (CSV)
+                    </button>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Chatbot Interface -->
+    <div class="chatbot-container" id="chatbotContainer">
+        <div class="chatbot-header">
+            <h4>AI Assistant</h4>
+            <button class="chatbot-close" id="chatbotClose">×</button>
+        </div>
+        <div class="chatbot-messages" id="chatbotMessages">
+            <div class="bot-message">
+                <p>Hello! I'm your AI assistant. I can help you understand this project or analyze your data. How can I assist you today?</p>
+            </div>
+        </div>
+        <div class="chatbot-input-area">
+            <input type="text" id="chatbotInput" placeholder="Ask me anything..." />
+            <button id="chatbotSend">Send</button>
+        </div>
+        <div class="api-key-section" id="apiKeySection">
+            <input type="password" id="geminiApiKey" placeholder="Enter your Gemini API Key" />
+            <button id="saveApiKey">Save</button>
+        </div>
+    </div>
+
+    <!-- Chatbot Toggle Button -->
+    <button class="chatbot-toggle" id="chatbotToggle">
+        <span>💬</span>
+    </button>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
